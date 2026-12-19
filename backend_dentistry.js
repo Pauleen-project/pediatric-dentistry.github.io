@@ -90,3 +90,117 @@ async function askAI() {
 document.getElementById('userInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') askAI();
 });
+
+
+
+
+
+
+
+/* ============ ОТЗЫВЫ ============ */
+const reviewForm = document.getElementById('reviewForm');
+const reviewsList = document.getElementById('reviewsList');
+const starsContainer = document.getElementById('stars');
+const clearReviewsBtn = document.getElementById('clearReviews');
+
+let selectedRating = 0;
+
+/* --- Звёзды --- */
+starsContainer.querySelectorAll('span').forEach(star => {
+    star.addEventListener('click', () => {
+        selectedRating = Number(star.dataset.value);
+        updateStars(selectedRating);
+    });
+
+    // подсветка при наведении
+    star.addEventListener('mouseenter', () => {
+        updateStars(Number(star.dataset.value));
+    });
+});
+
+starsContainer.addEventListener('mouseleave', () => {
+    updateStars(selectedRating);
+});
+
+function updateStars(value) {
+    starsContainer.querySelectorAll('span').forEach(s => {
+        s.classList.toggle('active', Number(s.dataset.value) <= value);
+    });
+}
+
+/* --- Загрузка отзывов из localStorage --- */
+function loadReviews() {
+    const reviews = JSON.parse(localStorage.getItem('dentalReviews')) || [];
+    renderReviews(reviews);
+}
+
+/* --- Отрисовка --- */
+function renderReviews(reviews) {
+    if (reviews.length === 0) {
+        reviewsList.innerHTML = '<p class="no-reviews">Пока нет отзывов. Будьте первым!</p>';
+        return;
+    }
+
+    reviewsList.innerHTML = reviews.map(r => `
+        <div class="review-card">
+            <div class="review-header">
+                <span class="review-name">${escapeHTML(r.name)}</span>
+                <span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+            </div>
+            <p class="review-text">${escapeHTML(r.text)}</p>
+            <span class="review-date">${r.date}</span>
+        </div>
+    `).join('');
+}
+
+/* --- Защита от HTML-инъекций --- */
+function escapeHTML(str) {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '')
+}
+
+/* --- Отправка формы --- */
+reviewForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const name = document.getElementById('reviewName').value.trim();
+    const text = document.getElementById('reviewText').value.trim();
+
+    if (!name || !text) {
+        alert('Пожалуйста, заполните имя и отзыв');
+        return;
+    }
+
+    if (selectedRating === 0) {
+        alert('Пожалуйста, поставьте оценку (звёзды)');
+        return;
+    }
+
+    const newReview = {
+        name,
+        text,
+        rating: selectedRating,
+        date: new Date().toLocaleString('ru-RU', {
+            day: 'numeric', month: 'long', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        })
+    };
+
+    const reviews = JSON.parse(localStorage.getItem('dentalReviews')) || [];
+    reviews.unshift(newReview); // новые сверху
+    localStorage.setItem('dentalReviews', JSON.stringify(reviews));
+
+    // сброс формы
+    reviewForm.reset();
+    selectedRating = 0;
+    updateStars(0);
+
+    renderReviews(reviews);
+});
+
+/* --- Запуск при загрузке --- */
+loadReviews();
